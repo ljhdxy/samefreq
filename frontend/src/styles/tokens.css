@@ -1,0 +1,149 @@
+/* 设计变量：底色随歌曲换，但只允许"色相"变化。
+   明度与饱和度由 CSS 固定，换歌时只改 --theme-h 与 --accent-l 两个数字，
+   这样任何一张封面都不会把界面变成刺眼或看不清的样子。 */
+:root {
+  color-scheme: dark;
+
+  /* 默认色相取琥珀（和最初的设计一致），播放后由 JS 按封面改写 */
+  --theme-h: 34;
+  --accent-l: 60%;
+
+  /* 饱和度决定了"能不能看出这首歌的颜色"：
+     S12/L7 时蓝与橙的通道差只有 4，肉眼几乎无感；S40/L10 差值约 20，仍属深色 */
+  --bg: hsl(var(--theme-h), 40%, 10%);
+  --surface: hsl(var(--theme-h), 36%, 14%);
+  --surface-hover: hsl(var(--theme-h), 38%, 18%);
+  /* 封面占位、提示条这类"比卡片再深一层"的面 */
+  --surface-2: hsl(var(--theme-h), 36%, 16%);
+  --line: hsla(var(--theme-h), 45%, 90%, 0.1);
+  --line-strong: hsla(var(--theme-h), 45%, 90%, 0.2);
+
+  --text: hsl(var(--theme-h), 10%, 96%);
+  /* 次要文字的明度按 WCAG AA 定的：dim ≈ 7:1、faint ≈ 4.6:1（对 11% 卡片底） */
+  --text-dim: hsl(var(--theme-h), 9%, 70%);
+  --text-faint: hsl(var(--theme-h), 8%, 56%);
+
+  /* 强调色只换色相，明度由 palette.ts 做对比度守卫后写入 --accent-l */
+  --accent: hsl(var(--theme-h), 62%, var(--accent-l));
+  --accent-soft: hsla(var(--theme-h), 62%, var(--accent-l), 0.14);
+  /* 骑在强调色上的文字（按钮、选中的 tab），永远是深墨色 */
+  --on-accent: #17130a;
+  --danger: #cf6b5c;
+
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 16px;
+
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 24px;
+  --s-6: 32px;
+  --s-7: 48px;
+  --s-8: 72px;
+
+  --player-h: 88px;
+  --max-w: 880px;
+
+  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --font-display: 'Songti SC', 'Noto Serif SC', 'SimSun', Georgia, serif;
+  --font-mono: 'SFMono-Regular', Consolas, 'Courier New', monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.62;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+/* 键盘可见焦点：在全局兜一层，省得每个组件各写一遍还可能漏
+   （鼠标点击不显示，只有 Tab 才有，不影响观感） */
+:where(a, button, input, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* 进度条那类透明控件由组件自己接管焦点样式，避免出现一个空方框 */
+:where(input[type='range']):focus-visible {
+  outline: none;
+}
+
+::selection {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+/* 深色页面上默认滚动条太亮，压暗它 */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* 换肤时的过渡：用 !important 是因为组件里的 hover 过渡（0.16s）优先级更高，
+   不加盖不住，结果就是背景渐变、卡片却瞬变。
+   只在换肤的 560ms 内挂这个 class，平时不影响 hover 手感。 */
+html.theme-shift,
+html.theme-shift * {
+  transition:
+    background-color 520ms ease,
+    border-color 520ms ease,
+    color 520ms ease !important;
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.8;
+  }
+}
+
+/* 系统开启"减少动态效果"时，骨架脉冲、跳动的柱子、平滑滚动一律降级为静态 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

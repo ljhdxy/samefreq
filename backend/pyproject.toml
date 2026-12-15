@@ -1,0 +1,15 @@
+[project]
+name = "tingshenme-backend"
+version = "0.1.0"
+description = "「听什么」——一句话找歌的后端"
+requires-python = ">=3.12,<3.14"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.32",
+    "pydantic-settings>=2.6",
+    "httpx>=0.27",
+]
+
+# 这是一个应用而不是可发布的包：关掉打包，uv run 直接跑源码，不用先 install
+[tool.uv]
+package = false
